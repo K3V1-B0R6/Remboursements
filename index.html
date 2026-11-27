@@ -613,11 +613,13 @@ details > .inner { padding: 0 20px 20px; display: flex; flex-direction: column; 
       <div class="table-wrap"><table>${entete}<tbody>${prochaines.map(o => ligneOp(o, true)).join("") || `<tr><td colspan="5" class="muted">Aucune opération prévue.</td></tr>`}</tbody></table></div>
     </section>
 
-    <section class="panel section">
-      <div class="section-head"><h2>Historique</h2><span class="small muted">${passees.length} opération${passees.length > 1 ? "s" : ""}</span></div>
+    <details>
+      <summary>Historique · ${passees.length} opération${passees.length > 1 ? "s" : ""}</summary>
+      <div class="inner">
       ${passees.length ? `<div class="table-wrap"><table>${entete}<tbody>${passees.map(o => ligneOp(o, false)).join("")}</tbody></table></div>`
         : `<div class="vide">Aucune opération pour l'instant. Premier versement prévu le ${fDate(F.ops[0].date)} : ${fE(F.ops[0].montant)}${F.ops[0].origine === "a_confirmer" ? " (montant à confirmer)" : ""}.</div>`}
-    </section>
+      </div>
+    </details>
 
     <details>
       <summary>Calendrier des versements du prêt formation</summary>
