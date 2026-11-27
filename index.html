@@ -359,8 +359,8 @@ details > .inner { padding: 0 20px 20px; display: flex; flex-direction: column; 
     const cumul = new Map(); let c = 0;
     for (let m = x0; m <= x1; m++) { c = r2(c + (parMois.get(m) || 0)); cumul.set(m, c); }
     const cumulAu = m => m > aujourdhuiMi ? 0 : (cumul.get(Math.max(x0, Math.min(x1, m))) || 0);
-    // Regroupement des barres : par mois sur les périodes courtes, par année sinon
-    const parAn = x1 - x0 > 72;
+    // Une barre par mois
+    const parAn = false;
     const barres = [];
     if (parAn) {
       for (let y = Math.floor(x0 / 12); y * 12 <= x1; y++) {
