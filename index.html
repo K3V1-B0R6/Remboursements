@@ -348,33 +348,28 @@ details > .inner { padding: 0 20px 20px; display: flex; flex-direction: column; 
     const raw = max / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
     return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
   }
-  function graphique(el, { reel, plan, remb, couleur, aujourdhuiMi, titre }) {
+  function graphique(el, { reel, plan, remb, couleur, aujourdhuiMi, aujourdhuiStr, titre }) {
     const W = 560, H = 230, ml = 52, mr = 14, mt = 14, mb = 28;
     const tous = reel.concat(plan);
     const x0 = Math.min(...tous.map(p => p.m)), x1 = Math.max(...tous.map(p => p.m));
 
-    // Total remboursé cumulé, mois par mois
+    // Total remboursé cumulé, mois par mois (réalisé uniquement : jusqu'à aujourd'hui)
     const parMois = new Map();
-    for (const r of remb) if (r.type !== "pause") { const k = mi(r.date.slice(0, 7)); parMois.set(k, (parMois.get(k) || 0) + r.montant); }
+    for (const r of remb) if (r.type !== "pause" && r.date <= aujourdhuiStr) { const k = mi(r.date.slice(0, 7)); parMois.set(k, (parMois.get(k) || 0) + r.montant); }
     const cumul = new Map(); let c = 0;
     for (let m = x0; m <= x1; m++) { c = r2(c + (parMois.get(m) || 0)); cumul.set(m, c); }
-    const cumulAu = m => cumul.get(Math.max(x0, Math.min(x1, m))) || 0;
+    const cumulAu = m => m > aujourdhuiMi ? 0 : (cumul.get(Math.max(x0, Math.min(x1, m))) || 0);
     // Regroupement des barres : par mois sur les périodes courtes, par année sinon
     const parAn = x1 - x0 > 72;
     const barres = [];
     if (parAn) {
       for (let y = Math.floor(x0 / 12); y * 12 <= x1; y++) {
-        const de = Math.max(x0, y * 12), a = Math.min(x1, y * 12 + 11), v = cumulAu(a);
+        const de = Math.max(x0, y * 12), a = Math.min(x1, y * 12 + 11), v = cumulAu(Math.min(a, aujourdhuiMi));
         if (v > 0) barres.push({ de, a, v });
       }
     } else {
       for (let m = x0; m <= x1; m++) { const v = cumulAu(m); if (v > 0) barres.push({ de: m, a: m, v }); }
     }
-    // Croisement : premier mois où le cumul remboursé atteint le restant dû
-    const valR = m => { const p = reel.find(q => q.m === m); return p ? p.v : (m > reel[reel.length - 1].m ? 0 : reel[0].v); };
-    let croise = null;
-    for (let m = x0; m <= x1; m++) { const cr = cumulAu(m); if (cr > 0 && cr >= valR(m)) { croise = m; break; } }
-
     const vmax = Math.max(...tous.map(p => p.v), c) || 1;
     const pas = niceStep(vmax, 4), ymax = Math.ceil(vmax / pas) * pas;
     const X = m => ml + (m - x0) / Math.max(1, x1 - x0) * (W - ml - mr);
@@ -405,19 +400,11 @@ details > .inner { padding: 0 20px 20px; display: flex; flex-direction: column; 
       const w = Math.max(0.8, xb - xa - gap);
       return `<rect x="${(xa + gap / 2).toFixed(1)}" y="${Y(b.v).toFixed(1)}" width="${w.toFixed(1)}" height="${(Y(0) - Y(b.v)).toFixed(1)}" fill="${couleur}" fill-opacity="0.32" rx="${parAn ? 2 : 0}"/>`;
     }).join("");
-    let svgCroise = "";
-    if (croise !== null) {
-      const cx = X(croise), cy = Y(cumulAu(croise));
-      const anchor = cx > W - 120 ? "end" : cx < ml + 90 ? "start" : "middle";
-      svgCroise = `<line x1="${cx}" x2="${cx}" y1="${cy}" y2="${Y(0)}" stroke="var(--fg-2)" stroke-width="1" stroke-dasharray="3 3"/>
-        <circle cx="${cx}" cy="${cy}" r="5" fill="var(--surface)" stroke="var(--fg)" stroke-width="2"/>
-        <text x="${cx}" y="${cy - 12}" text-anchor="${anchor}" fill="var(--fg)" font-size="11.5" font-weight="600" font-family="var(--font-body)">Croisement · ${fMoisC(croise)}</text>`;
-    }
     el.innerHTML = `
       <div class="chart-legend">
         <span><svg viewBox="0 0 22 8"><line x1="0" x2="22" y1="4" y2="4" stroke="${couleur}" stroke-width="2.5"/></svg>Restant dû (prévision actualisée)</span>
         <span><svg viewBox="0 0 22 8"><line x1="0" x2="22" y1="4" y2="4" stroke="var(--plan)" stroke-width="2" stroke-dasharray="4 3"/></svg>Restant dû (plan initial)</span>
-        <span><svg viewBox="0 0 22 8"><rect x="5" y="0" width="12" height="8" rx="1" fill="${couleur}" fill-opacity="0.32"/></svg>Total remboursé cumulé${parAn ? " (fin d'année)" : ""}</span>
+        <span><svg viewBox="0 0 22 8"><rect x="5" y="0" width="12" height="8" rx="1" fill="${couleur}" fill-opacity="0.32"/></svg>Total remboursé cumulé, réalisé${parAn ? " (fin d'année)" : ""}</span>
       </div>
       <div class="chart">
         <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(titre)}">
@@ -426,7 +413,6 @@ details > .inner { padding: 0 20px 20px; display: flex; flex-direction: column; 
           <path d="${chemin(plan)}" fill="none" stroke="var(--plan)" stroke-width="2" stroke-dasharray="5 4"/>
           <path d="${chemin(reel)}" fill="none" stroke="${couleur}" stroke-width="2.5" stroke-linejoin="round"/>
           ${auj}
-          ${svgCroise}
           <line id="${id}-x" y1="${mt}" y2="${Y(0)}" stroke="var(--fg-2)" stroke-width="1" visibility="hidden"/>
           <circle id="${id}-p" r="4.5" fill="var(--plan)" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>
           <circle id="${id}-r" r="5" fill="${couleur}" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>
@@ -434,7 +420,7 @@ details > .inner { padding: 0 20px 20px; display: flex; flex-direction: column; 
         </svg>
         <div class="tip" hidden></div>
       </div>`;
-    const svg = el.querySelector("svg"), tip = el.querySelector(".tip");
+    const svg = el.querySelector(".chart svg"), tip = el.querySelector(".tip");
     const val = (s, m) => {
       if (m < s[0].m) return s[0].v;
       if (m > s[s.length - 1].m) return s[s.length - 1].v;
@@ -451,7 +437,7 @@ details > .inner { padding: 0 20px 20px; display: flex; flex-direction: column; 
       ligne.setAttribute("x1", xx); ligne.setAttribute("x2", xx); ligne.setAttribute("visibility", "visible");
       cr.setAttribute("cx", xx); cr.setAttribute("cy", Y(vr)); cr.setAttribute("visibility", "visible");
       cp.setAttribute("cx", xx); cp.setAttribute("cy", Y(vp)); cp.setAttribute("visibility", "visible");
-      tip.innerHTML = `<b>Fin ${fMois(mm)}</b>Restant dû : ${fE(vr)}<br>Remboursé cumulé : ${fE(cumulAu(mm))}<br><span class="muted">Plan initial : ${fE(vp)}</span>`;
+      tip.innerHTML = `<b>Fin ${fMois(mm)}</b>Restant dû : ${fE(vr)}${mm <= aujourdhuiMi ? `<br>Remboursé cumulé : ${fE(cumulAu(mm))}` : ""}<br><span class="muted">Plan initial : ${fE(vp)}</span>`;
       tip.hidden = false;
       const px = xx / W * pt.width, cw = el.querySelector(".chart").clientWidth;
       const tw = tip.offsetWidth;
@@ -668,8 +654,8 @@ details > .inner { padding: 0 20px 20px; display: flex; flex-direction: column; 
     `;
     document.getElementById("app").insertAdjacentHTML("beforeend", html);
 
-    graphique(document.getElementById("gF"), { reel: F.serie, plan: P.f.serie, remb: F.remb, couleur: "var(--formation)", aujourdhuiMi: ajMi, titre: "Restant dû du prêt formation" });
-    graphique(document.getElementById("gI"), { reel: I.serie, plan: P.im.serie, remb: I.remb, couleur: "var(--immo)", aujourdhuiMi: ajMi, titre: "Restant dû du prêt immobilier" });
+    graphique(document.getElementById("gF"), { reel: F.serie, plan: P.f.serie, remb: F.remb, couleur: "var(--formation)", aujourdhuiMi: ajMi, aujourdhuiStr: auj, titre: "Restant dû du prêt formation" });
+    graphique(document.getElementById("gI"), { reel: I.serie, plan: P.im.serie, remb: I.remb, couleur: "var(--immo)", aujourdhuiMi: ajMi, aujourdhuiStr: auj, titre: "Restant dû du prêt immobilier" });
   }
 
   fetch("donnees.json?t=" + Date.now(), { cache: "no-store" })
