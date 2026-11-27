@@ -1,0 +1,62 @@
+{
+  "_lisez_moi": "Seul fichier à modifier. Les dates sont au format AAAA-MM-JJ, les mois au format AAAA-MM. Tout versement ou remboursement prévu est considéré comme effectué une fois sa date passée, sauf s'il est corrigé ici.",
+
+  "mise_a_jour": "2026-11-27",
+
+  "formation": {
+    "nom": "Prêt formation",
+    "debut_formation": "2026-11-30",
+    "fin_formation": "2027-10-14",
+
+    "_versements": "Les parents versent le 1er du mois pour couvrir le mois précédent : objectif mensuel moins l'ASS du mois (taux journalier × nombre de jours).",
+    "premier_mois_couvert": "2026-11",
+    "dernier_mois_couvert": "2027-10",
+    "objectif_mensuel": [
+      { "a_partir_du_mois": "2026-11", "montant": 1400 }
+    ],
+    "ass_journaliere": [
+      { "a_partir_du_mois": "2026-11", "montant": 19.48 }
+    ],
+    "versements_corriges": [],
+    "versements_exceptionnels": [],
+    "mois_a_confirmer": ["2026-11"],
+
+    "_remboursement": "Démarre le 1er du mois qui suit le premier mois complet de salaire. Tant que la date de début de contrat est vide, l'hypothèse est un contrat au 1er du mois qui suit le dernier mois couvert.",
+    "date_debut_contrat": null,
+    "mensualite": 250,
+    "remboursements_corriges": [],
+    "remboursements_ponctuels": [],
+    "pauses": []
+  },
+
+  "immobilier": {
+    "nom": "Prêt immobilier",
+    "montant": 60000,
+    "nombre_mensualites": 240,
+    "mensualite_initiale": 250,
+    "_regles": "Démarre le 1er du mois qui suit la dernière mensualité du prêt formation. Un remboursement ponctuel ne change pas la durée : la mensualité est recalculée (reste ÷ mensualités restantes). Une pause décale la fin sans changer la mensualité.",
+    "remboursements_corriges": [],
+    "remboursements_ponctuels": [],
+    "pauses": []
+  },
+
+  "plan_initial": {
+    "_info": "Hypothèses figées au 27/11/2026, servent de référence pour les courbes « plan initial ».",
+    "objectif_mensuel": 1400,
+    "ass_journaliere": 19.48,
+    "premier_mois_couvert": "2026-11",
+    "dernier_mois_couvert": "2027-10",
+    "mensualite_formation": 250,
+    "montant_immobilier": 60000,
+    "nombre_mensualites_immobilier": 240
+  },
+
+  "_exemples": {
+    "versements_corriges": [{ "mois_couvert": "2026-11", "montant": 800, "date": "2026-12-01", "note": "Montant réel du 1er versement" }],
+    "versements_exceptionnels": [{ "date": "2027-03-15", "montant": 300, "note": "Réparation voiture" }],
+    "remboursements_corriges": [{ "date": "2028-01-01", "montant": 200, "note": "Mensualité réduite" }],
+    "remboursements_ponctuels": [{ "date": "2028-06-15", "montant": 1000, "note": "Prime" }],
+    "pauses": [{ "du_mois": "2028-08", "au_mois": "2028-09", "note": "Pause été" }],
+    "date_debut_contrat": "2027-10-25"
+  }
+}

@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Suivi des prêts familiaux</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap">
+<style>
+/* Layout : une colonne, la frise en tête, puis les deux prêts côte à côte (empilés sur téléphone), puis le détail. */
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --surface-2: #eef1f4;
+  --line: #dde2e8;
+  --fg: #14181d;
+  --fg-2: #4c5560;
+  --fg-3: #77808b;
+  --formation: #2a78d6;
+  --formation-soft: #cfe0f6;
+  --immo: #eb6834;
+  --immo-soft: #fadccf;
+  --plan: #9aa3ad;
+  --ok: #1a7f4b;
+  --ok-soft: #dcf1e4;
+  --font-display: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --radius: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111417; --surface: #1a1e23; --surface-2: #232830; --line: #2f353e;
+    --fg: #eef1f4; --fg-2: #b8c0c9; --fg-3: #8a939d;
+    --formation: #3987e5; --formation-soft: #1f3654;
+    --immo: #d95926; --immo-soft: #4a2a1c;
+    --plan: #6c7580; --ok: #4cc283; --ok-soft: #1c3a2a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111417; --surface: #1a1e23; --surface-2: #232830; --line: #2f353e;
+  --fg: #eef1f4; --fg-2: #b8c0c9; --fg-3: #8a939d;
+  --formation: #3987e5; --formation-soft: #1f3654;
+  --immo: #d95926; --immo-soft: #4a2a1c;
+  --plan: #6c7580; --ok: #4cc283; --ok-soft: #1c3a2a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.wrap {
+  max-width: 1120px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+  display: flex; flex-direction: column; gap: 28px;
+}
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 800; }
+h2 { font-size: 1.2rem; font-weight: 700; }
+h3 { font-size: 1.05rem; font-weight: 700; }
+p { margin: 0; }
+.muted { color: var(--fg-2); }
+.small { font-size: 0.85rem; }
+.label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-3); font-weight: 600; }
+
+header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+header.top .meta { display: flex; flex-direction: column; gap: 2px; text-align: right; }
+@media (max-width: 600px) { header.top .meta { text-align: left; } }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+
+/* Frise */
+.frise { display: flex; flex-direction: column; gap: 14px; }
+.frise-track { position: relative; display: flex; gap: 4px; height: 14px; margin-top: 26px; }
+.frise-seg { height: 100%; border-radius: 4px; }
+.frise-seg.vers { background: var(--formation-soft); border: 1px dashed var(--formation); }
+.frise-seg.remb-f { background: var(--formation); }
+.frise-seg.remb-i { background: var(--immo); }
+.frise-today { position: absolute; top: -26px; bottom: -6px; width: 2px; background: var(--fg); transform: translateX(-1px); }
+.frise-today span { position: absolute; top: 0; left: 6px; white-space: nowrap; font-size: 0.75rem; font-weight: 600; }
+.frise-today.right span { left: auto; right: 6px; }
+.frise-legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.frise-legend > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.frise-legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+@media (max-width: 640px) { .frise-legend { grid-template-columns: 1fr; } }
+
+/* Prêts */
+.prets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 860px) { .prets { grid-template-columns: 1fr; } }
+.pret { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.pret-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.pret-head h2 { display: flex; align-items: center; gap: 10px; }
+.ordre { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: 0.8rem; font-weight: 800; color: #fff; }
+.pret.formation .ordre { background: var(--formation); }
+.pret.immo .ordre { background: var(--immo); }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: var(--surface-2); color: var(--fg-2); }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pill.actif { background: var(--ok-soft); color: var(--ok); }
+
+.chiffres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.big { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.7rem, 4.5vw, 2.3rem); line-height: 1.1; }
+.chiffres > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pct { font-weight: 600; color: var(--fg-2); font-size: 0.95rem; }
+
+.bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--surface-2); gap: 2px; }
+.bar > span { height: 100%; }
+.bar-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.8rem; color: var(--fg-2); }
+.bar-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.kpis > div { background: var(--surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.kpis .v { font-weight: 600; font-size: 1.02rem; }
+.kpis .s { font-size: 0.8rem; color: var(--fg-3); }
+.tag { display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--fg-2); margin-left: 4px; vertical-align: 1px; }
+
+/* Graphiques */
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .axis text { fill: var(--fg-3); font-size: 11px; font-family: var(--font-body); }
+.chart .grid line { stroke: var(--line); stroke-width: 1; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.8rem; color: var(--fg-2); margin-bottom: 6px; }
+.chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart-legend svg { width: 22px; height: 8px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 0.8rem; box-shadow: 0 4px 14px rgba(0,0,0,0.12); white-space: nowrap; z-index: 2; }
+.tip b { display: block; margin-bottom: 2px; }
+
+/* Tableaux */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-3); font-weight: 600; }
+td.num, th.num { text-align: right; }
+tr.futur td { color: var(--fg-2); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.dot.formation { background: var(--formation); }
+.dot.immo { background: var(--immo); }
+.section { display: flex; flex-direction: column; gap: 14px; }
+.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.vide { padding: 18px; text-align: center; color: var(--fg-2); background: var(--surface-2); border-radius: 10px; }
+
+details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+details > summary { cursor: pointer; padding: 16px 20px; font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; list-style-position: inside; }
+details > summary:focus-visible { outline: 2px solid var(--formation); outline-offset: 2px; border-radius: var(--radius); }
+details > .inner { padding: 0 20px 20px; display: flex; flex-direction: column; gap: 12px; }
+
+.hyp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 720px) { .hyp { grid-template-columns: 1fr; } }
+.hyp ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.erreur { padding: 20px; border-radius: var(--radius); background: var(--immo-soft); }
+@media (prefers-reduced-motion: no-preference) { .bar > span { transition: width .6s ease; } }
+</style>
+
+<div class="wrap" id="app">
+  <header class="top">
+    <div>
+      <p class="label">Prêts familiaux</p>
+      <h1>Suivi des remboursements</h1>
+    </div>
+    <div class="meta small muted">
+      <span id="aujourdhui">Chargement…</span>
+      <span id="maj"></span>
+    </div>
+  </header>
+  <p class="muted" id="chargement">Chargement des données…</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Outils dates et montants ---------- */
+  const MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+  const MOIS_C = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+  const mi = s => { const [y, m] = s.split("-").map(Number); return y * 12 + (m - 1); };
+  const miStr = i => `${Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, "0")}`;
+  const premierDu = i => `${miStr(i)}-01`;
+  const joursDuMois = i => new Date(Math.floor(i / 12), i % 12 + 1, 0).getDate();
+  const r2 = x => Math.round(x * 100) / 100;
+  const eur = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
+  const eur0 = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+  const fE = x => eur.format(x);
+  const fE0 = x => eur0.format(x);
+  const fPct = x => (Math.round(x * 10) / 10).toLocaleString("fr-FR") + " %";
+  function fDate(s) {
+    if (!s) return "—";
+    const [y, m, d] = s.split("-").map(Number);
+    return `${d === 1 ? "1er" : d} ${MOIS[m - 1]} ${y}`;
+  }
+  const fMois = i => `${MOIS[i % 12]} ${Math.floor(i / 12)}`;
+  const fMoisC = i => `${MOIS_C[i % 12]} ${Math.floor(i / 12)}`;
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const valeurAu = (serie, i) => {
+    let v = null;
+    for (const e of serie) if (mi(e.a_partir_du_mois) <= i) v = e.montant;
+    return v ?? serie[0].montant;
+  };
+  const enPause = (pauses, i) => pauses.some(p => i >= mi(p.du_mois) && i <= mi(p.au_mois || p.du_mois));
+
+  function aujourdhui() {
+    const q = new URLSearchParams(location.search).get("aujourdhui");
+    if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) return q;
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  /* ---------- Calcul du prêt formation ---------- */
+  function calculFormation(p) {
+    const premier = mi(p.premier_mois_couvert), dernier = mi(p.dernier_mois_couvert);
+    const corrV = new Map((p.versements_corriges || []).map(v => [v.mois_couvert, v]));
+    const aConfirmer = new Set(p.mois_a_confirmer || []);
+    const ops = [];
+    const detail = [];
+
+    for (let i = premier; i <= dernier; i++) {
+      const obj = valeurAu(p.objectif_mensuel, i), ass = valeurAu(p.ass_journaliere, i), j = joursDuMois(i);
+      const calc = r2(Math.max(0, obj - ass * j));
+      const c = corrV.get(miStr(i));
+      const montant = c ? Number(c.montant) : calc;
+      const date = c && c.date ? c.date : premierDu(i + 1);
+      const origine = c ? "corrige" : (aConfirmer.has(miStr(i)) ? "a_confirmer" : "prevu");
+      detail.push({ mois: i, jours: j, ass: r2(ass * j), objectif: obj, montant, date, origine });
+      ops.push({ date, pret: "formation", type: "versement", libelle: `Versement des parents (${fMois(i)})`, montant, origine, note: c?.note });
+    }
+    for (const v of (p.versements_exceptionnels || [])) {
+      ops.push({ date: v.date, pret: "formation", type: "versement", libelle: "Versement exceptionnel des parents", montant: Number(v.montant), origine: "corrige", note: v.note });
+    }
+
+    // Début du remboursement
+    let contrat = p.date_debut_contrat, contratHypothese = false;
+    if (!contrat) { contrat = premierDu(dernier + 1); contratHypothese = true; }
+    const cm = mi(contrat.slice(0, 7)), jour = Number(contrat.slice(8, 10));
+    const premierMoisComplet = jour === 1 ? cm : cm + 1;
+    const debutRemb = premierMoisComplet + 1;
+
+    const corrR = new Map((p.remboursements_corriges || []).map(r => [r.date, r]));
+    const ponct = (p.remboursements_ponctuels || []).map(r => ({ ...r, montant: Number(r.montant) }));
+    const pauses = p.pauses || [];
+
+    // Simulation mois par mois
+    const versParMois = new Map();
+    for (const o of ops) { const k = mi(o.date.slice(0, 7)); if (!versParMois.has(k)) versParMois.set(k, []); versParMois.get(k).push(o); }
+    const ponctParMois = new Map();
+    for (const r of ponct) { const k = mi(r.date.slice(0, 7)); if (!ponctParMois.has(k)) ponctParMois.set(k, []); ponctParMois.get(k).push(r); }
+    const dernierVers = Math.max(...[...versParMois.keys()]);
+
+    const remb = [];
+    const serie = [{ m: premier, v: 0 }];
+    let encours = 0, i = premier + 1, garde = 0;
+    while (garde++ < 1200) {
+      const items = [];
+      for (const o of (versParMois.get(i) || [])) items.push({ ordre: 0, date: o.date, fn: () => { encours = r2(encours + o.montant); } });
+      if (i >= debutRemb && !enPause(pauses, i)) {
+        const date = premierDu(i);
+        items.push({ ordre: 1, date, fn: () => {
+          if (encours <= 0.005 && !corrR.has(date)) return;
+          const c = corrR.get(date);
+          const m = c ? Math.min(Number(c.montant), encours) : Math.min(p.mensualite, encours);
+          if (m <= 0) return;
+          encours = r2(encours - m);
+          remb.push({ date, pret: "formation", type: "mensualite", libelle: "Mensualité", montant: m, origine: c ? "corrige" : "prevu", note: c?.note });
+        }});
+      } else if (i >= debutRemb && enPause(pauses, i)) {
+        items.push({ ordre: 1, date: premierDu(i), fn: () => { if (encours > 0.005) remb.push({ date: premierDu(i), pret: "formation", type: "pause", libelle: "Pause de remboursement", montant: 0, origine: "corrige" }); } });
+      }
+      for (const r of (ponctParMois.get(i) || [])) items.push({ ordre: 2, date: r.date, fn: () => {
+        const m = Math.min(r.montant, encours); if (m <= 0) return;
+        encours = r2(encours - m);
+        remb.push({ date: r.date, pret: "formation", type: "ponctuel", libelle: "Remboursement ponctuel", montant: m, origine: "corrige", note: r.note });
+      }});
+      items.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.ordre - b.ordre).forEach(x => x.fn());
+      serie.push({ m: i, v: encours });
+      if (i >= debutRemb && i >= dernierVers && encours <= 0.005) break;
+      i++;
+    }
+    const mensualites = remb.filter(r => r.type === "mensualite" || r.type === "ponctuel");
+    const finMois = mensualites.length ? mi(mensualites[mensualites.length - 1].date.slice(0, 7)) : debutRemb;
+    const totalVerse = r2(ops.reduce((s, o) => s + o.montant, 0));
+    return { ops, remb, detail, serie, debutRemb, contrat, contratHypothese, premierMoisComplet, finMois, totalVerse };
+  }
+
+  /* ---------- Calcul du prêt immobilier ---------- */
+  function calculImmo(p, debut) {
+    const corrR = new Map((p.remboursements_corriges || []).map(r => [r.date, r]));
+    const ponct = (p.remboursements_ponctuels || []).map(r => ({ ...r, montant: Number(r.montant) }));
+    const pauses = p.pauses || [];
+    const ponctParMois = new Map();
+    for (const r of ponct) { const k = mi(r.date.slice(0, 7)); if (!ponctParMois.has(k)) ponctParMois.set(k, []); ponctParMois.get(k).push(r); }
+    const debutBoucle = Math.min(debut, ...[...ponctParMois.keys()]);
+
+    let restant = p.montant, ech = p.nombre_mensualites, mens = p.mensualite_initiale;
+    const remb = [], serie = [{ m: debutBoucle - 1, v: restant }], mensParMois = new Map();
+    let i = debutBoucle, garde = 0;
+    while (restant > 0.005 && garde++ < 1200) {
+      if (i >= debut) {
+        const date = premierDu(i);
+        if (enPause(pauses, i)) {
+          remb.push({ date, pret: "immo", type: "pause", libelle: "Pause de remboursement", montant: 0, origine: "corrige" });
+        } else {
+          const c = corrR.get(date);
+          let m = c ? Number(c.montant) : (ech <= 1 ? restant : Math.min(mens, restant));
+          m = Math.min(m, restant);
+          restant = r2(restant - m); ech--;
+          remb.push({ date, pret: "immo", type: "mensualite", libelle: "Mensualité", montant: m, origine: c ? "corrige" : "prevu", note: c?.note });
+          if (c && Math.abs(Number(c.montant) - mens) > 0.005 && ech > 0) mens = r2(restant / ech);
+        }
+      }
+      for (const r of (ponctParMois.get(i) || []).sort((a, b) => a.date < b.date ? -1 : 1)) {
+        const m = Math.min(r.montant, restant); if (m <= 0) continue;
+        restant = r2(restant - m);
+        remb.push({ date: r.date, pret: "immo", type: "ponctuel", libelle: "Remboursement ponctuel", montant: m, origine: "corrige", note: r.note });
+        if (ech > 0) mens = r2(restant / ech);
+      }
+      mensParMois.set(i, mens);
+      serie.push({ m: i, v: restant });
+      i++;
+    }
+    const payes = remb.filter(r => r.type !== "pause");
+    const finMois = payes.length ? mi(payes[payes.length - 1].date.slice(0, 7)) : debut;
+    return { remb, serie, debut, finMois, mensParMois };
+  }
+
+  /* ---------- Plan initial (référence figée) ---------- */
+  function planInitial(d) {
+    const pi = d.plan_initial;
+    const f = calculFormation({
+      premier_mois_couvert: pi.premier_mois_couvert, dernier_mois_couvert: pi.dernier_mois_couvert,
+      objectif_mensuel: [{ a_partir_du_mois: pi.premier_mois_couvert, montant: pi.objectif_mensuel }],
+      ass_journaliere: [{ a_partir_du_mois: pi.premier_mois_couvert, montant: pi.ass_journaliere }],
+      mensualite: pi.mensualite_formation, date_debut_contrat: null
+    });
+    const im = calculImmo({ montant: pi.montant_immobilier, nombre_mensualites: pi.nombre_mensualites_immobilier, mensualite_initiale: pi.montant_immobilier / pi.nombre_mensualites_immobilier }, f.finMois + 1);
+    return { f, im };
+  }
+
+  /* ---------- Graphique ---------- */
+  function niceStep(max, n) {
+    const raw = max / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+  }
+  function graphique(el, { reel, plan, couleur, aujourdhuiMi, titre }) {
+    const W = 560, H = 230, ml = 52, mr = 14, mt = 14, mb = 28;
+    const tous = reel.concat(plan);
+    const x0 = Math.min(...tous.map(p => p.m)), x1 = Math.max(...tous.map(p => p.m));
+    const vmax = Math.max(...tous.map(p => p.v)) || 1;
+    const pas = niceStep(vmax, 4), ymax = Math.ceil(vmax / pas) * pas;
+    const X = m => ml + (m - x0) / Math.max(1, x1 - x0) * (W - ml - mr);
+    const Y = v => mt + (1 - v / ymax) * (H - mt - mb);
+    const chemin = s => s.map((p, k) => `${k ? "L" : "M"}${X(p.m).toFixed(1)},${Y(p.v).toFixed(1)}`).join("");
+    const aire = s => chemin(s) + `L${X(s[s.length - 1].m).toFixed(1)},${Y(0)}L${X(s[0].m).toFixed(1)},${Y(0)}Z`;
+    const kFmt = v => v >= 1000 ? (v / 1000).toLocaleString("fr-FR") + " k€" : v.toLocaleString("fr-FR") + " €";
+
+    let g = `<g class="grid">`;
+    for (let v = 0; v <= ymax + 1e-6; v += pas) g += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}"/>`;
+    g += `</g><g class="axis">`;
+    for (let v = 0; v <= ymax + 1e-6; v += pas) g += `<text x="${ml - 8}" y="${Y(v) + 4}" text-anchor="end">${kFmt(v)}</text>`;
+    const annees = (x1 - x0) / 12, pasA = annees > 14 ? 5 : annees > 7 ? 2 : 1;
+    for (let y = Math.ceil(x0 / 12); y * 12 <= x1; y++) {
+      if (y % pasA) continue;
+      g += `<text x="${X(y * 12)}" y="${H - 8}" text-anchor="middle">${y}</text>`;
+    }
+    g += `</g>`;
+    let auj = "";
+    if (aujourdhuiMi >= x0 && aujourdhuiMi <= x1) {
+      auj = `<line x1="${X(aujourdhuiMi)}" x2="${X(aujourdhuiMi)}" y1="${mt}" y2="${Y(0)}" stroke="var(--fg-3)" stroke-width="1" stroke-dasharray="2 3"/>`;
+    }
+    const id = "g" + Math.random().toString(36).slice(2, 8);
+    el.innerHTML = `
+      <div class="chart-legend">
+        <span><svg viewBox="0 0 22 8"><line x1="0" x2="22" y1="4" y2="4" stroke="${couleur}" stroke-width="2.5"/></svg>Prévision actualisée</span>
+        <span><svg viewBox="0 0 22 8"><line x1="0" x2="22" y1="4" y2="4" stroke="var(--plan)" stroke-width="2" stroke-dasharray="4 3"/></svg>Plan initial</span>
+      </div>
+      <div class="chart">
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(titre)}">
+          ${g}
+          <path d="${aire(reel)}" fill="${couleur}" fill-opacity="0.10"/>
+          <path d="${chemin(plan)}" fill="none" stroke="var(--plan)" stroke-width="2" stroke-dasharray="5 4"/>
+          <path d="${chemin(reel)}" fill="none" stroke="${couleur}" stroke-width="2.5" stroke-linejoin="round"/>
+          ${auj}
+          <line id="${id}-x" y1="${mt}" y2="${Y(0)}" stroke="var(--fg-2)" stroke-width="1" visibility="hidden"/>
+          <circle id="${id}-p" r="4.5" fill="var(--plan)" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>
+          <circle id="${id}-r" r="5" fill="${couleur}" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>
+          <rect id="${id}-hit" x="${ml}" y="0" width="${W - ml - mr}" height="${H}" fill="transparent"/>
+        </svg>
+        <div class="tip" hidden></div>
+      </div>`;
+    const svg = el.querySelector("svg"), tip = el.querySelector(".tip");
+    const val = (s, m) => {
+      if (m < s[0].m) return s[0].v;
+      if (m > s[s.length - 1].m) return s[s.length - 1].v;
+      const p = s.find(q => q.m === m); return p ? p.v : null;
+    };
+    const ligne = el.querySelector(`#${id}-x`), cp = el.querySelector(`#${id}-p`), cr = el.querySelector(`#${id}-r`);
+    function montrer(evt) {
+      const pt = svg.getBoundingClientRect();
+      const sx = (evt.clientX - pt.left) / pt.width * W;
+      const m = Math.round(x0 + (sx - ml) / (W - ml - mr) * (x1 - x0));
+      const mm = Math.max(x0, Math.min(x1, m));
+      const vr = val(reel, mm), vp = val(plan, mm);
+      const xx = X(mm);
+      ligne.setAttribute("x1", xx); ligne.setAttribute("x2", xx); ligne.setAttribute("visibility", "visible");
+      cr.setAttribute("cx", xx); cr.setAttribute("cy", Y(vr)); cr.setAttribute("visibility", "visible");
+      cp.setAttribute("cx", xx); cp.setAttribute("cy", Y(vp)); cp.setAttribute("visibility", "visible");
+      tip.innerHTML = `<b>Fin ${fMois(mm)}</b>Restant dû : ${fE(vr)}<br><span class="muted">Plan initial : ${fE(vp)}</span>`;
+      tip.hidden = false;
+      const px = xx / W * pt.width, cw = el.querySelector(".chart").clientWidth;
+      const tw = tip.offsetWidth;
+      tip.style.left = Math.max(0, Math.min(cw - tw, px - tw / 2)) + "px";
+      tip.style.top = "-8px";
+    }
+    function cacher() { tip.hidden = true; [ligne, cp, cr].forEach(n => n.setAttribute("visibility", "hidden")); }
+    const hit = el.querySelector(`#${id}-hit`);
+    hit.addEventListener("pointermove", montrer);
+    hit.addEventListener("pointerdown", montrer);
+    hit.addEventListener("pointerleave", cacher);
+  }
+
+  /* ---------- Rendu ---------- */
+  const ORIGINE = { prevu: "Selon prévision", corrige: "Corrigé", a_confirmer: "Montant à confirmer" };
+
+  function rendu(d) {
+    const auj = aujourdhui(), ajMi = mi(auj.slice(0, 7));
+    const F = calculFormation(d.formation);
+    const I = calculImmo(d.immobilier, F.finMois + 1);
+    const P = planInitial(d);
+    const passe = o => o.date <= auj;
+
+    // Formation : chiffres
+    const versRecus = F.ops.filter(passe), rembF = F.remb.filter(r => r.type !== "pause");
+    const preteAJour = r2(versRecus.reduce((s, o) => s + o.montant, 0));
+    const rembFAJour = r2(rembF.filter(passe).reduce((s, o) => s + o.montant, 0));
+    const resteF = r2(preteAJour - rembFAJour);
+    const aVenirF = r2(F.totalVerse - preteAJour);
+    const mensFRest = rembF.filter(r => !passe(r) && r.type === "mensualite").length;
+    const nbVersPrevus = F.detail.length, nbVersRecus = F.detail.filter(v => v.date <= auj).length;
+    const premRembF = rembF.find(r => r.type === "mensualite");
+    const dernRembF = rembF[rembF.length - 1];
+    let statutF, actifF = false;
+    if (F.totalVerse > 0 && rembFAJour >= F.totalVerse - 0.005 && dernRembF && passe(dernRembF)) statutF = `Soldé le ${fDate(dernRembF.date)}`;
+    else if (premRembF && passe(premRembF)) { statutF = `Remboursement en cours depuis le ${fDate(premRembF.date)}`; actifF = true; }
+    else if (nbVersRecus > 0 && nbVersRecus < nbVersPrevus) { statutF = "Versements en cours · remboursement pas encore déclenché"; actifF = true; }
+    else statutF = "Remboursement pas encore déclenché";
+
+    // Immobilier : chiffres
+    const rembI = I.remb.filter(r => r.type !== "pause");
+    const rembIAJour = r2(rembI.filter(passe).reduce((s, o) => s + o.montant, 0));
+    const resteI = r2(d.immobilier.montant - rembIAJour);
+    const mensIRest = rembI.filter(r => !passe(r) && r.type === "mensualite").length;
+    const mensIFaites = rembI.filter(r => passe(r) && r.type === "mensualite").length;
+    const premRembI = rembI.find(r => r.type === "mensualite");
+    const dernRembI = rembI[rembI.length - 1];
+    const mensActuelle = I.mensParMois.get(Math.max(ajMi, I.debut)) ?? d.immobilier.mensualite_initiale;
+    let statutI, actifI = false;
+    if (resteI <= 0.005) statutI = `Soldé le ${fDate(dernRembI.date)}`;
+    else if (premRembI && passe(premRembI)) { statutI = `Remboursement en cours depuis le ${fDate(premRembI.date)}`; actifI = true; }
+    else statutI = `Démarre après le prêt formation`;
+
+    const hyp = F.contratHypothese ? `<span class="tag">estimation</span>` : `<span class="tag">confirmé</span>`;
+    const pctF = F.totalVerse ? rembFAJour / F.totalVerse * 100 : 0;
+    const pctI = rembIAJour / d.immobilier.montant * 100;
+
+    // Frise
+    const segs = [
+      { cls: "vers", de: mi(F.detail[0].date.slice(0, 7)), a: mi(F.detail[F.detail.length - 1].date.slice(0, 7)) },
+      { cls: "remb-f", de: F.debutRemb, a: F.finMois },
+      { cls: "remb-i", de: I.debut, a: I.finMois }
+    ];
+    const poids = segs.map(s => Math.sqrt(Math.max(1, s.a - s.de + 1)));
+    const tot = poids.reduce((a, b) => a + b, 0);
+    let cumul = 0, posAuj = 0;
+    segs.forEach((s, k) => {
+      const w = poids[k] / tot * 100;
+      if (ajMi >= s.de) posAuj = cumul + Math.min(1, (ajMi - s.de + 0.5) / (s.a - s.de + 1)) * w;
+      s.w = w; cumul += w;
+    });
+    if (ajMi < segs[0].de) posAuj = 0;
+    posAuj = Math.max(0.5, Math.min(99.5, posAuj));
+
+    const kpi = (label, v, s) => `<div><span class="label">${label}</span><span class="v">${v}</span>${s ? `<span class="s">${s}</span>` : ""}</div>`;
+
+    // Historique et prochaines opérations
+    const toutes = F.ops.concat(F.remb, I.remb)
+      .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+    const passees = toutes.filter(passe).reverse();
+    const prochaines = toutes.filter(o => !passe(o) && o.type !== "pause").slice(0, 4);
+    const ligneOp = (o, futur) => `<tr class="${futur ? "futur" : ""}">
+      <td>${fDate(o.date)}</td>
+      <td><span class="dot ${o.pret}"></span>${o.pret === "formation" ? "Formation" : "Immobilier"}</td>
+      <td>${esc(o.libelle)}${o.note ? ` <span class="muted small">· ${esc(o.note)}</span>` : ""}</td>
+      <td class="num">${o.type === "pause" ? "—" : (o.type === "versement" ? "+ " : "− ") + fE(o.montant)}</td>
+      <td class="muted">${ORIGINE[o.origine] || ""}</td></tr>`;
+    const entete = `<thead><tr><th>Date</th><th>Prêt</th><th>Opération</th><th class="num">Montant</th><th>Origine</th></tr></thead>`;
+
+    const totalJoursAss = F.detail.reduce((s, v) => s + v.ass, 0);
+
+    document.getElementById("aujourdhui").textContent = `Situation au ${fDate(auj)}`;
+    document.getElementById("maj").textContent = `Données mises à jour le ${fDate(d.mise_a_jour)}`;
+    document.getElementById("chargement").remove();
+
+    const html = `
+    <section class="panel frise" aria-label="Chronologie des prêts">
+      <div class="section-head"><h2>Les étapes</h2><span class="small muted">Durées non proportionnelles</span></div>
+      <div class="frise-track">
+        ${segs.map(s => `<div class="frise-seg ${s.cls}" style="width:${s.w}%"></div>`).join("")}
+        <div class="frise-today${posAuj > 80 ? " right" : ""}" style="left:${posAuj}%"><span>Aujourd'hui</span></div>
+      </div>
+      <div class="frise-legend">
+        <div><span class="small"><i class="sw" style="background:var(--formation-soft);border:1px dashed var(--formation)"></i><b>Versements formation</b></span><span class="small muted">${fMois(F.detail[0].mois)} → ${fMois(F.detail[F.detail.length - 1].mois)}</span></div>
+        <div><span class="small"><i class="sw" style="background:var(--formation)"></i><b>Remboursement formation</b></span><span class="small muted">${fMoisC(F.debutRemb)} → ${fMoisC(F.finMois)}${F.contratHypothese ? " · estimation" : ""}</span></div>
+        <div><span class="small"><i class="sw" style="background:var(--immo)"></i><b>Remboursement immobilier</b></span><span class="small muted">${fMoisC(I.debut)} → ${fMoisC(I.finMois)} · estimation</span></div>
+      </div>
+    </section>
+
+    <div class="prets">
+      <article class="panel pret formation">
+        <div class="pret-head">
+          <h2><span class="ordre" aria-hidden="true">1</span>Prêt formation</h2>
+          <span class="pill${actifF ? " actif" : ""}">${statutF}</span>
+        </div>
+        <div class="chiffres">
+          <div><span class="label">Reste à rembourser</span><span class="big">${fE(resteF)}</span><span class="small muted">sur ${fE(preteAJour)} prêtés à ce jour</span></div>
+          <div><span class="label">Remboursé</span><span class="big">${fE(rembFAJour)}</span><span class="pct">${fPct(pctF)} du total prévu</span></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="bar" role="img" aria-label="Remboursé ${fPct(pctF)}">
+            <span style="width:${pctF}%;background:var(--formation)"></span>
+            <span style="width:${F.totalVerse ? resteF / F.totalVerse * 100 : 0}%;background:var(--formation-soft)"></span>
+          </div>
+          <div class="bar-legend">
+            <span><i style="background:var(--formation)"></i>Remboursé ${fE0(rembFAJour)}</span>
+            <span><i style="background:var(--formation-soft)"></i>Prêté, à rembourser ${fE0(resteF)}</span>
+            <span><i style="background:var(--surface-2);border:1px solid var(--line)"></i>Versements à venir ${fE0(aVenirF)}</span>
+          </div>
+        </div>
+        <div class="kpis">
+          ${kpi("Versements reçus", `${nbVersRecus} / ${nbVersPrevus}`, `${fE(preteAJour)} sur ${fE(F.totalVerse)} prévus`)}
+          ${kpi("Total prévu à terme", fE(F.totalVerse), `jusqu'à ${fMois(F.detail[F.detail.length - 1].mois)} inclus`)}
+          ${kpi("Début du remboursement", `${fDate(premierDu(F.debutRemb))}${hyp}`, F.contratHypothese ? `si contrat de travail au ${fDate(F.contrat)}` : `contrat débuté le ${fDate(F.contrat)}`)}
+          ${kpi("Mensualités restantes", `${mensFRest}`, `de ${fE(d.formation.mensualite)}, la dernière ajustée`)}
+          ${kpi("Fin estimée", dernRembF ? fDate(dernRembF.date) : "—", `plan initial : ${fMois(P.f.finMois)}`)}
+          ${kpi("Dernière mensualité", dernRembF ? fE(dernRembF.montant) : "—", "solde du prêt")}
+        </div>
+        <div><h3 style="margin-bottom:6px">Restant dû mois par mois</h3><div id="gF"></div></div>
+      </article>
+
+      <article class="panel pret immo">
+        <div class="pret-head">
+          <h2><span class="ordre" aria-hidden="true">2</span>Prêt immobilier</h2>
+          <span class="pill${actifI ? " actif" : ""}">${statutI}</span>
+        </div>
+        <div class="chiffres">
+          <div><span class="label">Reste à rembourser</span><span class="big">${fE(resteI)}</span><span class="small muted">sur ${fE(d.immobilier.montant)} prêtés</span></div>
+          <div><span class="label">Remboursé</span><span class="big">${fE(rembIAJour)}</span><span class="pct">${fPct(pctI)}</span></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="bar" role="img" aria-label="Remboursé ${fPct(pctI)}">
+            <span style="width:${pctI}%;background:var(--immo)"></span>
+            <span style="width:${100 - pctI}%;background:var(--immo-soft)"></span>
+          </div>
+          <div class="bar-legend">
+            <span><i style="background:var(--immo)"></i>Remboursé ${fE0(rembIAJour)}</span>
+            <span><i style="background:var(--immo-soft)"></i>Reste ${fE0(resteI)}</span>
+          </div>
+        </div>
+        <div class="kpis">
+          ${kpi("Mensualité", fE(mensActuelle), `initiale ${fE(d.immobilier.mensualite_initiale)} · durée fixe de ${d.immobilier.nombre_mensualites / 12} ans`)}
+          ${kpi("Mensualités restantes", `${mensIRest} / ${d.immobilier.nombre_mensualites}`, `${mensIFaites} payée${mensIFaites > 1 ? "s" : ""}`)}
+          ${kpi("Début estimé", `${fDate(premierDu(I.debut))}<span class="tag">estimation</span>`, "le mois qui suit la fin du prêt formation")}
+          ${kpi("Fin estimée", dernRembI ? fDate(dernRembI.date) : "—", `plan initial : ${fMois(P.im.finMois)}`)}
+        </div>
+        <div><h3 style="margin-bottom:6px">Restant dû mois par mois</h3><div id="gI"></div></div>
+      </article>
+    </div>
+
+    <section class="panel section">
+      <div class="section-head"><h2>Prochaines opérations</h2><span class="small muted">Considérées comme effectuées une fois la date passée</span></div>
+      <div class="table-wrap"><table>${entete}<tbody>${prochaines.map(o => ligneOp(o, true)).join("") || `<tr><td colspan="5" class="muted">Aucune opération prévue.</td></tr>`}</tbody></table></div>
+    </section>
+
+    <section class="panel section">
+      <div class="section-head"><h2>Historique</h2><span class="small muted">${passees.length} opération${passees.length > 1 ? "s" : ""}</span></div>
+      ${passees.length ? `<div class="table-wrap"><table>${entete}<tbody>${passees.map(o => ligneOp(o, false)).join("")}</tbody></table></div>`
+        : `<div class="vide">Aucune opération pour l'instant. Premier versement prévu le ${fDate(F.ops[0].date)} : ${fE(F.ops[0].montant)}${F.ops[0].origine === "a_confirmer" ? " (montant à confirmer)" : ""}.</div>`}
+    </section>
+
+    <details>
+      <summary>Calendrier des versements du prêt formation</summary>
+      <div class="inner">
+        <p class="small muted">Versement du mois = objectif mensuel − ASS du mois (taux journalier × nombre de jours). Versé le 1er du mois suivant, après réception de l'ASS.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Mois couvert</th><th class="num">Jours</th><th class="num">ASS du mois</th><th class="num">Objectif</th><th class="num">Versement</th><th>Date</th><th>Origine</th></tr></thead>
+          <tbody>${F.detail.map(v => `<tr class="${v.date > auj ? "futur" : ""}"><td>${fMois(v.mois)}</td><td class="num">${v.jours}</td><td class="num">${fE(v.ass)}</td><td class="num">${fE(v.objectif)}</td><td class="num"><b>${fE(v.montant)}</b></td><td>${fDate(v.date)}</td><td class="muted">${ORIGINE[v.origine]}</td></tr>`).join("")}
+          <tr><td><b>Total</b></td><td class="num">${F.detail.reduce((s, v) => s + v.jours, 0)}</td><td class="num">${fE(totalJoursAss)}</td><td></td><td class="num"><b>${fE(F.detail.reduce((s, v) => s + v.montant, 0))}</b></td><td colspan="2"></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Hypothèses et règles de calcul</summary>
+      <div class="inner hyp">
+        <div><h3 style="margin-bottom:8px">Prêt formation</h3><ul class="small">
+          <li>Formation du ${fDate(d.formation.debut_formation)} au ${fDate(d.formation.fin_formation)}.</li>
+          <li>Objectif mensuel : ${fE(valeurAu(d.formation.objectif_mensuel, ajMi))}. ASS : ${fE(valeurAu(d.formation.ass_journaliere, ajMi))} par jour.</li>
+          <li>Versements de ${fMois(F.detail[0].mois)} à ${fMois(F.detail[F.detail.length - 1].mois)}${F.contratHypothese ? " (hypothèse, à ajuster selon la date d'embauche)" : ""}.</li>
+          <li>Le remboursement démarre le 1er du mois qui suit le premier mois complet de salaire. Exemple : contrat le 25 octobre 2027, premier mois complet en novembre, première mensualité le 1er décembre 2027.</li>
+          <li>${F.contratHypothese ? `Date de contrat inconnue : hypothèse d'un contrat au ${fDate(F.contrat)}.` : `Contrat de travail débuté le ${fDate(F.contrat)}.`}</li>
+          <li>Mensualité de ${fE(d.formation.mensualite)}. Un remboursement ponctuel raccourcit la durée.</li>
+        </ul></div>
+        <div><h3 style="margin-bottom:8px">Prêt immobilier</h3><ul class="small">
+          <li>${fE(d.immobilier.montant)} en ${d.immobilier.nombre_mensualites} mensualités de ${fE(d.immobilier.mensualite_initiale)}.</li>
+          <li>Démarre le 1er du mois qui suit la dernière mensualité du prêt formation. Jamais en parallèle.</li>
+          <li>Un remboursement ponctuel ne change pas la durée : la mensualité est recalculée (reste dû ÷ mensualités restantes).</li>
+          <li>Une pause décale la date de fin sans changer la mensualité.</li>
+          <li>Aucun intérêt sur les deux prêts.</li>
+        </ul></div>
+      </div>
+    </details>
+    `;
+    document.getElementById("app").insertAdjacentHTML("beforeend", html);
+
+    graphique(document.getElementById("gF"), { reel: F.serie, plan: P.f.serie, couleur: "var(--formation)", aujourdhuiMi: ajMi, titre: "Restant dû du prêt formation" });
+    graphique(document.getElementById("gI"), { reel: I.serie, plan: P.im.serie, couleur: "var(--immo)", aujourdhuiMi: ajMi, titre: "Restant dû du prêt immobilier" });
+  }
+
+  fetch("donnees.json", { cache: "no-store" })
+    .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(rendu)
+    .catch(err => {
+      const c = document.getElementById("chargement");
+      if (c) c.outerHTML = `<div class="erreur"><b>Les données n'ont pas pu être chargées.</b><br><span class="small">Le fichier donnees.json est introuvable ou mal formé (${esc(err.message)}). Vérifiez qu'il est publié à côté de la page.</span></div>`;
+      console.error(err);
+    });
+})();
+</script>
