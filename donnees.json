@@ -12,7 +12,8 @@
     "premier_mois_couvert": "2026-11",
     "dernier_mois_couvert": "2027-10",
     "objectif_mensuel": [
-      { "a_partir_du_mois": "2026-11", "montant": 1400 }
+      { "a_partir_du_mois": "2026-11", "montant": 1400 },
+      { "a_partir_du_mois": "2027-01", "montant": 1550 }
     ],
     "ass_journaliere": [
       { "a_partir_du_mois": "2026-11", "montant": 19.48 }
@@ -34,7 +35,7 @@
     "montant": 60000,
     "nombre_mensualites": 240,
     "mensualite_initiale": 250,
-    "_regles": "Démarre le 1er du mois qui suit la dernière mensualité du prêt formation. Un remboursement ponctuel ne change pas la durée : la mensualité est recalculée (reste ÷ mensualités restantes). Une pause décale la fin sans changer la mensualité.",
+    "_regles": "Démarre le 1er du mois qui suit la dernière mensualité du prêt formation. Une pause décale la fin sans changer la mensualité.",
     "remboursements_corriges": [],
     "remboursements_ponctuels": [],
     "pauses": []
@@ -42,7 +43,10 @@
 
   "plan_initial": {
     "_info": "Hypothèses figées au 27/11/2026, servent de référence pour les courbes « plan initial ».",
-    "objectif_mensuel": 1400,
+    "objectif_mensuel": [
+      { "a_partir_du_mois": "2026-11", "montant": 1400 },
+      { "a_partir_du_mois": "2027-01", "montant": 1550 }
+    ],
     "ass_journaliere": 19.48,
     "premier_mois_couvert": "2026-11",
     "dernier_mois_couvert": "2027-10",
