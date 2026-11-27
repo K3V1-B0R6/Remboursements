@@ -632,7 +632,7 @@ details > .inner { padding: 0 20px 20px; display: flex; flex-direction: column; 
     graphique(document.getElementById("gI"), { reel: I.serie, plan: P.im.serie, couleur: "var(--immo)", aujourdhuiMi: ajMi, titre: "Restant dû du prêt immobilier" });
   }
 
-  fetch("donnees.json", { cache: "no-store" })
+  fetch("donnees.json?t=" + Date.now(), { cache: "no-store" })
     .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(rendu)
     .catch(err => {
