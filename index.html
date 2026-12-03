@@ -191,6 +191,7 @@ details > .inner { padding: 0 20px 20px; display: flex; flex-direction: column; 
   const eur0 = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
   const fE = x => eur.format(x);
   const fE0 = x => eur0.format(x);
+  const fEcart = x => { const v = r2(x); return (v > 0 ? "+ " : v < 0 ? "− " : "") + eur.format(Math.abs(v)); };
   const fPct = x => (Math.round(x * 10) / 10).toLocaleString("fr-FR") + " %";
   function fDate(s) {
     if (!s) return "—";
@@ -227,7 +228,8 @@ details > .inner { padding: 0 20px 20px; display: flex; flex-direction: column; 
       const obj = valeurAu(p.objectif_mensuel, i), ass = valeurAu(p.ass_journaliere, i), j = joursDuMois(i);
       const assReelle = assReel.has(miStr(i));
       const assMois = assReelle ? assReel.get(miStr(i)) : r2(ass * j);
-      const calc = dizSup(Math.max(0, obj - assMois));
+      const fixes = p.versements_fixes && p.versements_fixes.length ? p.versements_fixes : null;
+      const calc = fixes ? valeurAu(fixes, i) : dizSup(Math.max(0, obj - assMois));
       const c = corrV.get(miStr(i));
       const montant = c ? Number(c.montant) : calc;
       const date = c && c.date ? c.date : premierDu(i + 1);
@@ -340,7 +342,7 @@ details > .inner { padding: 0 20px 20px; display: flex; flex-direction: column; 
       premier_mois_couvert: pi.premier_mois_couvert, dernier_mois_couvert: pi.dernier_mois_couvert,
       objectif_mensuel: Array.isArray(pi.objectif_mensuel) ? pi.objectif_mensuel : [{ a_partir_du_mois: pi.premier_mois_couvert, montant: pi.objectif_mensuel }],
       ass_journaliere: [{ a_partir_du_mois: pi.premier_mois_couvert, montant: pi.ass_journaliere }],
-      mensualite: pi.mensualite_formation, date_debut_contrat: null
+      versements_fixes: pi.versements_fixes, mensualite: pi.mensualite_formation, date_debut_contrat: null
     });
     const im = calculImmo({ montant: pi.montant_immobilier, nombre_mensualites: pi.nombre_mensualites_immobilier, mensualite_initiale: pi.montant_immobilier / pi.nombre_mensualites_immobilier }, f.finMois + 1);
     return { f, im };
@@ -627,11 +629,13 @@ details > .inner { padding: 0 20px 20px; display: flex; flex-direction: column; 
     <details>
       <summary>Calendrier des versements du prêt formation</summary>
       <div class="inner">
-        <p class="small muted">Versement du mois = objectif mensuel − ASS du mois (montant réellement perçu quand il est connu, sinon taux journalier × nombre de jours). Versé le 1er du mois suivant, après réception de l'ASS.</p>
+        <p class="small muted">${d.formation.versements_fixes && d.formation.versements_fixes.length
+          ? `Versements fixes : ${d.formation.versements_fixes.map((o, k) => k ? `${fE(o.montant)} à partir de ${fMois(mi(o.a_partir_du_mois))}` : `${fE(o.montant)} à partir de ${fMois(mi(o.a_partir_du_mois))}`).join(", puis ")}. L'écart compare versement + ASS à l'objectif mensuel (ASS réellement perçue quand elle est connue, sinon taux journalier × nombre de jours).`
+          : `Versement du mois = objectif mensuel − ASS du mois (montant réellement perçu quand il est connu, sinon taux journalier × nombre de jours).`} Versé le 1er du mois suivant, après réception de l'ASS.</p>
         <div class="table-wrap"><table>
-          <thead><tr><th>Mois couvert</th><th class="num">Jours</th><th class="num">ASS du mois</th><th class="num">Objectif</th><th class="num">Versement</th><th>Date</th><th>Origine</th></tr></thead>
-          <tbody>${F.detail.map(v => `<tr class="${v.date > auj ? "futur" : ""}"><td>${fMois(v.mois)}</td><td class="num">${v.jours}</td><td class="num">${v.assReelle ? `<span class="tag">réelle</span> ` : ""}${fE(v.ass)}</td><td class="num">${fE(v.objectif)}</td><td class="num"><b>${fE(v.montant)}</b></td><td>${fDate(v.date)}</td><td class="muted">${ORIGINE[v.origine]}</td></tr>`).join("")}
-          <tr><td><b>Total</b></td><td class="num">${F.detail.reduce((s, v) => s + v.jours, 0)}</td><td class="num">${fE(totalJoursAss)}</td><td></td><td class="num"><b>${fE(F.detail.reduce((s, v) => s + v.montant, 0))}</b></td><td colspan="2"></td></tr>
+          <thead><tr><th>Mois couvert</th><th class="num">Jours</th><th class="num">ASS du mois</th><th class="num">Objectif</th><th class="num">Versement</th><th class="num">Écart / objectif</th><th>Date</th><th>Origine</th></tr></thead>
+          <tbody>${F.detail.map(v => `<tr class="${v.date > auj ? "futur" : ""}"><td>${fMois(v.mois)}</td><td class="num">${v.jours}</td><td class="num">${v.assReelle ? `<span class="tag">réelle</span> ` : ""}${fE(v.ass)}</td><td class="num">${fE(v.objectif)}</td><td class="num"><b>${fE(v.montant)}</b></td><td class="num">${fEcart(v.montant + v.ass - v.objectif)}</td><td>${fDate(v.date)}</td><td class="muted">${ORIGINE[v.origine]}</td></tr>`).join("")}
+          <tr><td><b>Total</b></td><td class="num">${F.detail.reduce((s, v) => s + v.jours, 0)}</td><td class="num">${fE(totalJoursAss)}</td><td></td><td class="num"><b>${fE(F.detail.reduce((s, v) => s + v.montant, 0))}</b></td><td class="num"><b>${fEcart(F.detail.reduce((s, v) => s + v.montant + v.ass - v.objectif, 0))}</b></td><td colspan="2"></td></tr>
           </tbody>
         </table></div>
       </div>
@@ -643,6 +647,7 @@ details > .inner { padding: 0 20px 20px; display: flex; flex-direction: column; 
         <div><h3 style="margin-bottom:8px">Prêt formation</h3><ul class="small">
           <li>Formation du ${fDate(d.formation.debut_formation)} au ${fDate(d.formation.fin_formation)}.</li>
           <li>Objectif mensuel : ${d.formation.objectif_mensuel.map((o, k) => k ? `${fE(o.montant)} à partir de ${fMois(mi(o.a_partir_du_mois))}` : fE(o.montant)).join(", puis ")}. ASS : ${fE(valeurAu(d.formation.ass_journaliere, ajMi))} par jour.</li>
+          ${d.formation.versements_fixes && d.formation.versements_fixes.length ? `<li>Versements fixes : ${d.formation.versements_fixes.map(o => `${fE(o.montant)} à partir de ${fMois(mi(o.a_partir_du_mois))}`).join(", puis ")}.</li>` : ""}
           <li>Versements de ${fMois(F.detail[0].mois)} à ${fMois(F.detail[F.detail.length - 1].mois)}${F.contratHypothese ? " (hypothèse, à ajuster selon la date d'embauche)" : ""}.</li>
           <li>Le remboursement démarre le 1er du mois qui suit le premier mois complet de salaire. Exemple : contrat le 25 octobre 2027, premier mois complet en novembre, première mensualité le 1er décembre 2027.</li>
           <li>${F.contratHypothese ? `Date de contrat inconnue : hypothèse d'un contrat au ${fDate(F.contrat)}.` : `Contrat de travail débuté le ${fDate(F.contrat)}.`}</li>

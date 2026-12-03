@@ -22,6 +22,11 @@
     "ass_reelle": [
       { "mois": "2026-11", "montant": 959.10, "note": "Perçue début décembre, non représentative de la suite" }
     ],
+    "_versements_fixes": "Montants fixes versés par palier. S'ils sont renseignés, ils remplacent le calcul objectif − ASS (qui reste affiché pour comparaison).",
+    "versements_fixes": [
+      { "a_partir_du_mois": "2026-11", "montant": 620 },
+      { "a_partir_du_mois": "2027-01", "montant": 960 }
+    ],
     "versements_corriges": [],
     "versements_exceptionnels": [],
     "mois_a_confirmer": [],
@@ -54,6 +59,10 @@
     "ass_journaliere": 19.48,
     "premier_mois_couvert": "2026-11",
     "dernier_mois_couvert": "2027-10",
+    "versements_fixes": [
+      { "a_partir_du_mois": "2026-11", "montant": 620 },
+      { "a_partir_du_mois": "2027-01", "montant": 960 }
+    ],
     "mensualite_formation": 250,
     "montant_immobilier": 60000,
     "nombre_mensualites_immobilier": 240
