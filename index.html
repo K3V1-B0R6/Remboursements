@@ -219,17 +219,20 @@ details > .inner { padding: 0 20px 20px; display: flex; flex-direction: column; 
     const premier = mi(p.premier_mois_couvert), dernier = mi(p.dernier_mois_couvert);
     const corrV = new Map((p.versements_corriges || []).map(v => [v.mois_couvert, v]));
     const aConfirmer = new Set(p.mois_a_confirmer || []);
+    const assReel = new Map((p.ass_reelle || []).map(a => [a.mois, Number(a.montant)]));
     const ops = [];
     const detail = [];
 
     for (let i = premier; i <= dernier; i++) {
       const obj = valeurAu(p.objectif_mensuel, i), ass = valeurAu(p.ass_journaliere, i), j = joursDuMois(i);
-      const calc = dizSup(Math.max(0, obj - ass * j));
+      const assReelle = assReel.has(miStr(i));
+      const assMois = assReelle ? assReel.get(miStr(i)) : r2(ass * j);
+      const calc = dizSup(Math.max(0, obj - assMois));
       const c = corrV.get(miStr(i));
       const montant = c ? Number(c.montant) : calc;
       const date = c && c.date ? c.date : premierDu(i + 1);
       const origine = c ? "corrige" : (aConfirmer.has(miStr(i)) ? "a_confirmer" : "prevu");
-      detail.push({ mois: i, jours: j, ass: r2(ass * j), objectif: obj, montant, date, origine });
+      detail.push({ mois: i, jours: j, ass: assMois, assReelle, objectif: obj, montant, date, origine });
       ops.push({ date, pret: "formation", type: "versement", libelle: `Versement des parents (${fMois(i)})`, montant, origine, note: c?.note });
     }
     for (const v of (p.versements_exceptionnels || [])) {
@@ -624,10 +627,10 @@ details > .inner { padding: 0 20px 20px; display: flex; flex-direction: column; 
     <details>
       <summary>Calendrier des versements du prêt formation</summary>
       <div class="inner">
-        <p class="small muted">Versement du mois = objectif mensuel − ASS du mois (taux journalier × nombre de jours). Versé le 1er du mois suivant, après réception de l'ASS.</p>
+        <p class="small muted">Versement du mois = objectif mensuel − ASS du mois (montant réellement perçu quand il est connu, sinon taux journalier × nombre de jours). Versé le 1er du mois suivant, après réception de l'ASS.</p>
         <div class="table-wrap"><table>
           <thead><tr><th>Mois couvert</th><th class="num">Jours</th><th class="num">ASS du mois</th><th class="num">Objectif</th><th class="num">Versement</th><th>Date</th><th>Origine</th></tr></thead>
-          <tbody>${F.detail.map(v => `<tr class="${v.date > auj ? "futur" : ""}"><td>${fMois(v.mois)}</td><td class="num">${v.jours}</td><td class="num">${fE(v.ass)}</td><td class="num">${fE(v.objectif)}</td><td class="num"><b>${fE(v.montant)}</b></td><td>${fDate(v.date)}</td><td class="muted">${ORIGINE[v.origine]}</td></tr>`).join("")}
+          <tbody>${F.detail.map(v => `<tr class="${v.date > auj ? "futur" : ""}"><td>${fMois(v.mois)}</td><td class="num">${v.jours}</td><td class="num">${v.assReelle ? `<span class="tag">réelle</span> ` : ""}${fE(v.ass)}</td><td class="num">${fE(v.objectif)}</td><td class="num"><b>${fE(v.montant)}</b></td><td>${fDate(v.date)}</td><td class="muted">${ORIGINE[v.origine]}</td></tr>`).join("")}
           <tr><td><b>Total</b></td><td class="num">${F.detail.reduce((s, v) => s + v.jours, 0)}</td><td class="num">${fE(totalJoursAss)}</td><td></td><td class="num"><b>${fE(F.detail.reduce((s, v) => s + v.montant, 0))}</b></td><td colspan="2"></td></tr>
           </tbody>
         </table></div>

@@ -1,7 +1,7 @@
 {
   "_lisez_moi": "Seul fichier à modifier. Les dates sont au format AAAA-MM-JJ, les mois au format AAAA-MM. Tout versement ou remboursement prévu est considéré comme effectué une fois sa date passée, sauf s'il est corrigé ici.",
 
-  "mise_a_jour": "2026-11-27",
+  "mise_a_jour": "2026-12-03",
 
   "formation": {
     "nom": "Prêt formation",
@@ -18,9 +18,13 @@
     "ass_journaliere": [
       { "a_partir_du_mois": "2026-11", "montant": 19.48 }
     ],
+    "_ass_reelle": "Montant d'ASS réellement perçu pour un mois. Remplace le calcul taux journalier × jours pour ce mois.",
+    "ass_reelle": [
+      { "mois": "2026-11", "montant": 959.10, "note": "Perçue début décembre, non représentative de la suite" }
+    ],
     "versements_corriges": [],
     "versements_exceptionnels": [],
-    "mois_a_confirmer": ["2026-11"],
+    "mois_a_confirmer": [],
 
     "_remboursement": "Démarre le 1er du mois qui suit le premier mois complet de salaire. Tant que la date de début de contrat est vide, l'hypothèse est un contrat au 1er du mois qui suit le dernier mois couvert.",
     "date_debut_contrat": null,
